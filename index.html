@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ARCO_IMU X8</title>
+<meta name="theme-color" content="#0E1116">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#0E1116;--card:#161C24;--line:#2A3441;--mut:#8193A5;--acc:#FF5A1F;--ok:#35D07F;--warn:#FF9F1C;--bad:#FF5C5C;--blue:#4DA3FF}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:#EAF0F5;font-family:-apple-system,system-ui,Segoe UI,Roboto,Arial,sans-serif;font-size:14px}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(64px + env(safe-area-inset-bottom)) env(safe-area-inset-left);max-width:960px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px 4px}
+.brand{font-size:24px;font-weight:800}.brand small{color:var(--mut);font-size:11px;letter-spacing:2px;margin-left:6px}
+#status{font-size:12px;font-weight:700;color:var(--mut);text-align:right;max-width:55%}
+.seg{display:flex;margin:6px 14px;background:var(--card);border-radius:12px;padding:4px}
+.seg button{flex:1;border:0;background:none;color:var(--mut);font-weight:700;padding:10px;border-radius:9px;font-size:14px}
+.seg button.on{background:var(--acc);color:#fff}
+.actions{display:flex;gap:8px;padding:4px 14px;flex-wrap:wrap}
+button.b{background:#1F2A36;border:1px solid #34475A;color:#fff;border-radius:10px;padding:10px 14px;font-weight:700;font-size:13px}
+button.b:active{background:var(--acc)}button.b:disabled{opacity:.4}
+section{padding:8px 14px}[hidden]{display:none!important}
+canvas{width:100%;display:block;background:var(--bg);border-radius:12px;touch-action:manipulation}
+#target,#overlay,#face{aspect-ratio:1/1;max-height:62vh;margin:0 auto;background:#0B0E13}
+#face{touch-action:none;cursor:crosshair}
+#timeline{height:170px}#bars{height:130px}
+.phase{text-align:center;font-size:22px;font-weight:800;border:2px solid var(--line);border-radius:12px;padding:10px;margin:10px 0 4px;background:var(--card)}
+.live{text-align:center;color:var(--mut);font-size:12px;margin-bottom:6px}
+.score{width:120px;height:120px;border-radius:50%;border:8px solid var(--line);margin:6px auto;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:800;background:var(--card)}
+.cap{text-align:center;color:var(--mut);font-size:10px;letter-spacing:2px;margin-bottom:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.card{background:var(--card);border-radius:10px;padding:10px 12px}
+.card .t{color:var(--mut);font-size:10px;letter-spacing:1px}.card .v{font-size:22px;font-weight:800;margin-top:2px}
+.card .s{color:var(--mut);font-size:11px;margin-top:2px}
+.kv{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px}.kv:last-child{border:0}.kv b{font-weight:700}
+.hint{color:var(--mut);font-size:11px;text-align:center;margin:6px 0}
+.list .li{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:10px;padding:8px 10px;margin:4px 0}
+.list .li input{width:20px;height:20px}.list .li button{flex:1;display:flex;justify-content:space-between;background:none;border:0;color:#fff;font-size:13px;padding:6px 0;text-align:left}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0}
+.row input,.row select,.in{background:var(--card);border:1px solid #34475A;color:#fff;border-radius:8px;padding:8px;font-size:14px;max-width:100%}
+.row input,.row select{width:130px}.row input[type=checkbox]{width:auto}
+.in{width:100%}
+h3{margin:16px 0 4px;font-size:12px;color:var(--mut);letter-spacing:1px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chip{border:1px solid #34475A;background:#1F2A36;color:#fff;border-radius:18px;padding:7px 12px;font-weight:700;font-size:13px}
+.chip.on{background:var(--acc);border-color:var(--acc)}
+.stepper{display:flex;align-items:center;gap:10px}.stepper b{font-size:20px;min-width:24px;text-align:center}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0B0E13;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:var(--mut);padding:15px 0;font-weight:800;font-size:10.5px;letter-spacing:.5px}
+nav button.on{color:var(--acc)}
+@media(min-width:760px){.two{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}}
+</style>
+</head>
+<body>
+<header><div class="brand">ARCO_IMU<small>X8 · v3</small></div><div id="status">● Desconectado</div></header>
+<div class="row" style="padding:0 14px;margin:6px 0"><select id="modeSel" class="in" style="flex:1"></select><div class="seg" id="hand" style="margin:0;flex:1"><button data-hand="diestro" class="on">Diestro</button><button data-hand="zurdo">Zurdo</button></div></div>
+<div class="actions">
+  <button class="b" id="bConn">Conectar</button>
+  <button class="b" id="bCal" disabled>Calibrar</button>
+  <button class="b" id="bHr">Pulsómetro</button>
+  <button class="b" id="bDemo">Demo</button>
+  <button class="b" id="bNew">Nueva sesión</button>
+</div>
+
+<!-- DISPARO -->
+<section id="tab-shot">
+ <div class="two">
+  <div><canvas id="target"></canvas><div class="hint">Cada anillo = 1° · verde: apuntado · naranja: tras la suelta</div></div>
+  <div>
+   <div class="phase" id="phase">EN ESPERA</div>
+   <div class="live" id="liveCant">Inclinación: --</div>
+   <div class="live" id="liveHr"></div>
+   <div class="score" id="score">--</div><div class="cap">PUNTUACIÓN DEL DISPARO</div>
+   <div class="grid" id="cards"></div>
+  </div>
+ </div>
+ <div class="card" style="margin-top:8px"><div class="t">MOVIMIENTO DEL ARCO TRAS LA SUELTA</div><div id="arm" style="margin-top:6px"></div>
+  <div class="s">Ángulo: 0° derecha · 90° arriba · 180° izquierda · 270° abajo</div></div>
+ <div class="card" style="margin-top:8px"><div class="t">CORAZÓN Y RESPIRACIÓN EN ESTE DISPARO</div><div id="hrPanel" style="margin-top:6px"></div></div>
+ <canvas id="timeline" style="margin-top:8px"></canvas>
+ <div class="hint">Naranja: velocidad del arco · azul: pulsaciones</div>
+ <div class="actions" style="padding:10px 0"><button class="b" id="bDiscard">Descartar este disparo</button></div>
+</section>
+
+<!-- TANDA -->
+<section id="tab-end" hidden>
+ <div class="row"><span>Flechas por tanda</span><div class="stepper"><button class="b" id="arrM">−</button><b id="arrN">3</b><button class="b" id="arrP">+</button></div></div>
+ <div class="row"><span>Diana</span><select id="faceSel" style="width:190px"></select></div>
+ <div class="actions" style="padding:0"><button class="b" id="bEnd">Nueva tanda</button><button class="b" id="bClear">Borrar marca</button></div>
+ <h3>TANDAS</h3><div class="chips" id="endChips"></div>
+ <canvas id="face"></canvas>
+ <div class="hint">Toca la diana donde ha ido la flecha seleccionada · ● = tiene datos del sensor</div>
+ <div class="chips" id="arrChips"></div>
+ <label class="row"><span>Ver las marcas de todas las tandas</span><input type="checkbox" id="faceAll"></label>
+ <div class="grid" id="endSum"></div>
+</section>
+
+<!-- SESIÓN -->
+<section id="tab-session" hidden>
+ <h3>DATOS DE LA SESIÓN</h3>
+ <div class="row"><span>Arquero</span><input class="in" id="archer" list="archers" placeholder="Nombre" style="width:190px"></div>
+ <datalist id="archers"></datalist>
+ <div class="row"><span>Fecha</span><input type="date" id="sdate" style="width:190px"></div>
+ <div class="row"><span>Modalidad</span><b id="smode">—</b></div>
+ <div class="row"><span>Pulsómetro en el</span><select id="hrArm" style="width:190px"><option value="arco">Brazo del arco</option><option value="cuerda">Brazo de la cuerda</option></select></div>
+ <div class="grid" id="sess"></div>
+ <canvas id="bars"></canvas>
+ <h3>CORAZÓN Y RESPIRACIÓN</h3>
+ <div class="grid" id="sessHr"></div>
+ <canvas id="hrchart" style="height:140px"></canvas>
+ <h3>SUPERPOSICIÓN DE TIROS</h3>
+ <canvas id="overlay"></canvas>
+ <div class="row"><span>Alinear por</span><select id="align"><option value="release">Punto de suelta</option><option value="center">Centro del apuntado</option></select></div>
+ <div class="actions" style="padding:0"><button class="b" id="ckEnd">Última tanda</button><button class="b" id="ckAll">Todos</button><button class="b" id="ckNone">Ninguno</button></div>
+ <h3>DISPAROS · marca los que quieres superponer</h3>
+ <div class="list" id="list"></div>
+ <div class="actions" style="padding:10px 0">
+  <button class="b" id="bExpSum">Descargar resumen CSV</button>
+  <button class="b" id="bExpRaw">Descargar datos CSV</button>
+  <button class="b" id="bExpHr">Descargar pulsaciones CSV</button>
+ </div>
+</section>
+
+<!-- HISTORIAL -->
+<section id="tab-hist" hidden>
+ <h3>SESIONES GUARDADAS EN ESTE DISPOSITIVO</h3>
+ <div class="row"><select id="fArcher" style="width:48%"><option value="">Todos los arqueros</option></select><select id="fMode" style="width:48%"></select></div>
+ <div class="list" id="hist"></div>
+ <div class="actions" style="padding:10px 0"><button class="b" id="bExpAll">Copia de seguridad</button>
+  <label class="b" style="display:inline-block">Restaurar copia<input type="file" id="impFile" accept=".json" hidden></label></div>
+ <div class="hint">Las sesiones se guardan solas. Haz una copia de seguridad de vez en cuando.</div>
+</section>
+
+<!-- AJUSTES -->
+<section id="tab-settings" hidden>
+ <h3>ANALIZAR UNA GRABACIÓN</h3>
+ <div class="row"><span>Abrir CSV (disparo_*.csv / sesion_*.csv)</span><input type="file" id="file" accept=".csv" style="width:150px"></div>
+ <h3>MONTAJE DEL SENSOR</h3>
+ <div class="row"><span>Eje que mueve la mira en horizontal</span><select id="axisH"><option value="0">Giro X</option><option value="1">Giro Y</option><option value="2">Giro Z</option></select></div>
+ <div class="row"><span>Eje que mueve la mira en vertical</span><select id="axisV"><option value="0">Giro X</option><option value="1">Giro Y</option><option value="2">Giro Z</option></select></div>
+ <div class="row"><span>Invertir horizontal</span><input type="checkbox" id="invH"></div>
+ <div class="row"><span>Invertir vertical</span><input type="checkbox" id="invV"></div>
+ <div class="hint" style="text-align:left">Con el arco tensado, gira la mira a la derecha y arriba: la traza debe ir a la derecha y arriba.</div>
+ <h3>INCLINACIÓN DEL ARCO</h3>
+ <div class="row"><span>Inclinación ahora</span><b id="cantNow">--</b></div>
+ <div class="row"><span>Invertir izquierda/derecha</span><input type="checkbox" id="invCant"></div>
+ <div class="actions" style="padding:0"><button class="b" id="bCantZero">Fijar 0° con el arco vertical</button></div>
+ <div class="hint" style="text-align:left">Sujeta el arco recto (sin inclinar) y pulsa el botón. Después inclínalo a la derecha y comprueba que pone "dcha"; si no, activa "Invertir".</div>
+ <h3 id="thTitle">UMBRALES</h3><div id="th"></div>
+ <div class="actions" style="padding:12px 0"><button class="b" id="bReset">Restaurar valores del modo</button></div>
+</section>
+
+<div id="picker" hidden style="position:fixed;inset:0;background:#000b;z-index:9;display:flex;align-items:center;justify-content:center"><div class="card" style="width:min(420px,92vw)"><div class="t">ELEGIR PULSÓMETRO</div><div id="pickList" style="margin:8px 0"></div><button class="b" id="pickCancel">Cancelar</button></div></div>
+<nav><button data-tab="shot" class="on">DISPARO</button><button data-tab="end">TANDA</button><button data-tab="session">SESIÓN</button><button data-tab="hist">HISTORIAL</button><button data-tab="settings">AJUSTES</button></nav>
+<script src="core.js"></script>
+<script src="hr.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
